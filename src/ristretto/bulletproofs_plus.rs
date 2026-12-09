@@ -585,7 +585,9 @@ pub fn upper_bound_commitment(
 /// Aggregate it with **no** minimum value promise alongside the original witness (promise `M`) in a 64-bit service
 /// with an aggregation factor of at least 2; the proof then attests to `M <= v <= u64::MAX`. A separate,
 /// non-aggregated proof of `C_upper` (no promise) verified alongside the proof for `C` is equally sound, e.g. when
-/// seed-nonce mask recovery is needed, which aggregated statements do not support.
+/// seed-nonce mask recovery is needed, which aggregated statements do not support. That proof must never reuse the
+/// seed nonce of the `C` proof (all proof nonces derive from it, which can leak the value and mask); use an independent
+/// seed nonce or none.
 ///
 /// # Panics
 ///

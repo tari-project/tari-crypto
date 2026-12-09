@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file. See [standa
 ### Bug Fixes
 
 * correct range-proof docs: a proof with minimum value promise `M` attests to `[M; M + 2^64 - 1]`, not `[M; 2^64 - 1]` ([GHSA-ff77-75hv-4fq9](https://github.com/tari-project/tari-crypto/security/advisories/GHSA-ff77-75hv-4fq9))
-* bump `tari_bulletproofs_plus` to 0.5.4, which validates folding rounds earlier: proofs with too many rounds are rejected at deserialization instead of verification (the set of accepted proofs is unchanged)
+* bump `tari_bulletproofs_plus` to 0.5.4, which validates folding rounds before transcript work and caps the round count at deserialization (the set of proofs that verify is unchanged)
 
 Note: upgrading this crate does not by itself enforce `v <= u64::MAX`. Consumers must derive `C_upper` themselves with `upper_bound_commitment` and require the extra statement, which is a consensus-rule change for them.
 
