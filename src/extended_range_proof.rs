@@ -53,7 +53,9 @@ pub trait ExtendedRangeProofService {
     /// and recovery. If no mask(s) are provided together with the seed nonce(s), the secret key(s), will be embedded.
     /// The resulting (aggregated) extended proof will be sufficient evidence that the prover knows the set(s) of
     /// secret key(s) and value(s), and that each value lies in `[min_val_promise; min_val_promise + 2^n - 1]`, where
-    /// `n` is the bit length of the service and `min_val_promise` defaults to zero.
+    /// `n` is the bit length of the service and `min_val_promise` defaults to zero. Callers that require
+    /// `v <= 2^64 - 1` with a non-zero promise must also prove an upper-bound statement; see
+    /// `ristretto::bulletproofs_plus::upper_bound_commitment` / `upper_bound_witness` (`bulletproofs_plus` feature).
     fn construct_extended_proof(
         &self,
         extended_witnesses: Vec<ExtendedWitness<Self::K>>,
@@ -65,8 +67,8 @@ pub trait ExtendedRangeProofService {
     /// the batch of commitments having values in the range [min_val_promise; min_val_promise + 2^64 - 1] (for a
     /// 64-bit service) and that the provers knew both the values and private keys for those commitments. Callers that
     /// require `v <= 2^64 - 1` with a non-zero promise must also prove an upper-bound statement; see
-    /// `upper_bound_commitment` / `upper_bound_witness`. Returned values other than 'None' indicates unverified masks
-    /// for a non-aggregated proof.
+    /// `ristretto::bulletproofs_plus::upper_bound_commitment` / `upper_bound_witness` (`bulletproofs_plus` feature).
+    /// Returned values other than 'None' indicates unverified masks for a non-aggregated proof.
     /// Note:
     ///   Batch recovery of masks is more expensive than linear mask recovery for the same amount of proofs, so
     ///   that is not promoted. The primary action here is batch verification at a logarithmic cost, with the
@@ -81,7 +83,8 @@ pub trait ExtendedRangeProofService {
     /// function returns Ok, it attests to the batch of commitments having values in the range
     /// [min_val_promise; min_val_promise + 2^64 - 1] (for a 64-bit service) and that the provers knew both the values
     /// and private keys for those commitments. Callers that require `v <= 2^64 - 1` with a non-zero promise must also
-    /// prove an upper-bound statement; see `upper_bound_commitment` / `upper_bound_witness`.
+    /// prove an upper-bound statement; see
+    /// `ristretto::bulletproofs_plus::upper_bound_commitment` / `upper_bound_witness` (`bulletproofs_plus` feature).
     fn verify_batch(
         &self,
         proofs: Vec<&Self::Proof>,

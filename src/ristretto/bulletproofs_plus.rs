@@ -570,7 +570,7 @@ impl ExtendedRangeProofService for BulletproofsPlusService {
 ///
 /// A range proof only attests to `v` in `[M; M + 2^64 - 1]` for a minimum value promise `M`. To also enforce
 /// `v <= u64::MAX`, aggregate `C_upper` with **no** minimum value promise alongside the original statement (promise
-/// `M`) in a 64-bit service; the proof then attests to `M <= v <= u64::MAX`.
+/// `M`) in a 64-bit service with an aggregation factor of at least 2; the proof then attests to `M <= v <= u64::MAX`.
 pub fn upper_bound_commitment(
     factory: &ExtendedPedersenCommitmentFactory,
     commitment: &PedersenCommitment,
@@ -581,8 +581,8 @@ pub fn upper_bound_commitment(
 /// Returns the witness for [`upper_bound_commitment`]: value `u64::MAX - witness.value`, every mask component negated
 /// and a minimum value promise of `0`.
 ///
-/// Aggregate it with **no** minimum value promise alongside the original witness (promise `M`) in a 64-bit service;
-/// the proof then attests to `M <= v <= u64::MAX`.
+/// Aggregate it with **no** minimum value promise alongside the original witness (promise `M`) in a 64-bit service
+/// with an aggregation factor of at least 2; the proof then attests to `M <= v <= u64::MAX`.
 pub fn upper_bound_witness(witness: &RistrettoExtendedWitness) -> RistrettoExtendedWitness {
     // The cloned and negated secrets are `RistrettoSecretKey`s, which zeroize on drop
     let secrets = witness.mask.secrets();
