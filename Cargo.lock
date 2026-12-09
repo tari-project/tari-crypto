@@ -843,9 +843,9 @@ dependencies = [
 
 [[package]]
 name = "tari_bulletproofs_plus"
-version = "0.5.3"
+version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "66582d6709d2b7c49509a3c56a63fe1e893af16e86fb757ae60eac8d15a70903"
+checksum = "048b856b753b1b3b3cb151bb879d05adec2f13fcd769a3a5afae6a980e192813"
 dependencies = [
  "blake2",
  "byteorder",

@@ -333,7 +333,7 @@ version = "3.0.10"
 criteria = "safe-to-deploy"
 
 [[exemptions.tari_bulletproofs_plus]]
-version = "0.5.3"
+version = "0.5.4"
 criteria = "safe-to-deploy"
 
 [[exemptions.tari_merlin]]

@@ -38,6 +38,9 @@ All notable changes to this project will be documented in this file. See [standa
 * `deny.toml` migrated to the cargo-deny 0.20 schema; cargo-vet exemptions regenerated, and `tari_crypto` itself is treated as first-party so release version bumps need no exemption.
 * `Cargo.lock` is committed and CI builds use `--locked`.
 * Dependabot updates GitHub Actions and Cargo dependencies weekly.
+* `upper_bound_commitment` / `upper_bound_witness` helpers in `ristretto::bulletproofs_plus` to prove `v <= u64::MAX` alongside a non-zero minimum value promise ([GHSA-ff77-75hv-4fq9](https://github.com/tari-project/tari-crypto/security/advisories/GHSA-ff77-75hv-4fq9)). Upgrading does not by itself enforce `v <= u64::MAX`: consumers must derive `C_upper` themselves with `upper_bound_commitment` and require the extra statement, which is a consensus-rule change for them.
+* Range-proof docs corrected: a proof with minimum value promise `M` attests to `[M; M + 2^64 - 1]`, not `[M; 2^64 - 1]` ([GHSA-ff77-75hv-4fq9](https://github.com/tari-project/tari-crypto/security/advisories/GHSA-ff77-75hv-4fq9)).
+* `tari_bulletproofs_plus` bumped to 0.5.4, which validates folding rounds before transcript work and caps the round count at deserialization (the set of proofs that verify is unchanged).
 
 ### [0.24.1](https://github.com/tari-project/tari-crypto/compare/v0.24.0...v0.24.1) (2026-10-21)
 
