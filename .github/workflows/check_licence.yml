@@ -9,17 +9,22 @@ on:
       - reopened
       - synchronize
 
+permissions:
+  contents: read
+
 jobs:
   licenses:
     name: file licenses
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: install ripgrep
         run: |
-          wget https://github.com/BurntSushi/ripgrep/releases/download/13.0.0/ripgrep_13.0.0_amd64.deb
-          sudo dpkg -i ripgrep_13.0.0_amd64.deb
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
           rg --version || exit 1
       - name: run the license check
         run: ./scripts/file_license_check.sh
