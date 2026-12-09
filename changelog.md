@@ -2,10 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
-## Unreleased
+## [0.25.0](https://github.com/tari-project/tari-crypto/compare/v0.24.1...v0.25.0) (2026-12-09)
 
 ### Breaking
 
+* `tari_utilities` is updated to 0.11 and re-exported, so its breaking changes reach downstream crates ([#255](https://github.com/tari-project/tari-crypto/issues/255)): `Hex::to_hex` on key types (and `hex::to_hex`) returns `Result<String, HexError>`; hex decoding rejects `+`/`-` signs and any non-hex character; `MessageFormat::from_binary`/`from_json` reject trailing data, and `from_binary`/`from_base64` reject input over 4 MiB. Migration: handle the `Result`, or use `to_hex_trimmed` for display.
 * `DomainSeparatedHasher` no longer implements `digest::FixedOutput`. Migration: replace `finalize_fixed` with `Digest::finalize` or the inherent `finalize()`, and `FixedOutput::finalize_into` with `Digest::finalize_into`; outputs are identical. The `Digest` impl requires the inner digest to be `Digest + FixedOutputReset` rather than just `FixedOutput`, so generic code bounded on `D: FixedOutput` must bound on `D: Digest + FixedOutputReset` instead (RustCrypto digests such as `Blake2b` satisfy it).
 * `DomainSeparatedHasher` no longer implements `digest::Update`, whose `update` fed raw bytes to the inner digest with no length prefix. Migration: there is no output-compatible replacement on the hasher. `Digest::update` and the inherent `update` length-prefix the data, so switching to them changes every resulting hash, which is a consensus change wherever those hashes are stored or verified. Callers that must reproduce the old outputs need to add the domain tag to the inner digest with `DomainSeparation::add_domain_separation_tag` and feed it the raw bytes themselves.
 * `DomainSeparatedHasher`'s `Default` impl now requires `D: Digest, M: DomainSeparation` instead of `D: Default, M: Default`, and is equal to `new()`: its output is now domain tagged. Likewise a hasher reused after `finalize_into_reset` now starts from the domain tag instead of an empty digest. Migration: hashes previously produced via `Default` or after `finalize_into_reset` were untagged; re-derive any stored ones, and use `new()` explicitly where you construct hashers.
@@ -41,6 +42,15 @@ All notable changes to this project will be documented in this file. See [standa
 * `upper_bound_commitment` / `upper_bound_witness` helpers in `ristretto::bulletproofs_plus` to prove `v <= u64::MAX` alongside a non-zero minimum value promise ([GHSA-ff77-75hv-4fq9](https://github.com/tari-project/tari-crypto/security/advisories/GHSA-ff77-75hv-4fq9)). Upgrading does not by itself enforce `v <= u64::MAX`: consumers must derive `C_upper` themselves with `upper_bound_commitment` and require the extra statement, which is a consensus-rule change for them.
 * Range-proof docs corrected: a proof with minimum value promise `M` attests to `[M; M + 2^64 - 1]`, not `[M; 2^64 - 1]` ([GHSA-ff77-75hv-4fq9](https://github.com/tari-project/tari-crypto/security/advisories/GHSA-ff77-75hv-4fq9)).
 * `tari_bulletproofs_plus` bumped to 0.5.4, which validates folding rounds before transcript work and caps the round count at deserialization (the set of proofs that verify is unchanged).
+
+### Dependencies
+
+* `tari_utilities` 0.10 → 0.11 ([#255](https://github.com/tari-project/tari-crypto/issues/255))
+* `tari_bulletproofs_plus` 0.5.3 → 0.5.4 ([#271](https://github.com/tari-project/tari-crypto/issues/271))
+* `curve25519-dalek` now requires 5.1.0 (RUSTSEC-2026-0620) ([#273](https://github.com/tari-project/tari-crypto/issues/273))
+* `snafu` 0.7 → 0.9 ([#267](https://github.com/tari-project/tari-crypto/issues/267))
+* Dev-dependencies: `criterion` 0.8 ([#266](https://github.com/tari-project/tari-crypto/issues/266)), `sha2` 0.11.3 ([#268](https://github.com/tari-project/tari-crypto/issues/268), [#273](https://github.com/tari-project/tari-crypto/issues/273)); unused `bincode` removed ([#265](https://github.com/tari-project/tari-crypto/issues/265))
+* Lockfile updated for RustSec advisories in `serde_json` and `curve25519-dalek` ([#272](https://github.com/tari-project/tari-crypto/issues/272))
 
 ### [0.24.1](https://github.com/tari-project/tari-crypto/compare/v0.24.0...v0.24.1) (2026-10-21)
 
