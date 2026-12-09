@@ -33,14 +33,14 @@ impl PedersenCommitmentFactory {
     /// Create a new Ristretto Commitment factory with the given points as the bases. It's very cheap to create
     /// factories, since we only hold references to the static generator points.
     ///
-    /// Returns an error if `G == H` or either is the identity. The generators must also be independent
+    /// Returns an error if `G == H`, `G == -H`, or either is the identity. The generators must also be independent
     /// nothing-up-my-sleeve points: a known discrete-log relation between them breaks binding, and cannot be detected
     /// here.
     #[allow(non_snake_case)]
     pub fn new(G: RistrettoPoint, H: RistrettoPoint) -> Result<PedersenCommitmentFactory, CommitmentError> {
-        if G == H || G.is_identity() || H.is_identity() {
+        if G == H || G == -H || G.is_identity() || H.is_identity() {
             return Err(CommitmentError::InvalidGenerators {
-                reason: "the generators must be distinct and not the identity".into(),
+                reason: "the generators must be distinct, not additive inverses, and not the identity".into(),
             });
         }
         Ok(PedersenCommitmentFactory { G, H })
@@ -125,10 +125,23 @@ mod test {
         let g = RISTRETTO_PEDERSEN_G;
         let h = *ristretto_pedersen_h();
         let identity = RistrettoPoint::identity();
-        assert!(PedersenCommitmentFactory::new(g, g).is_err());
-        assert!(PedersenCommitmentFactory::new(identity, h).is_err());
-        assert!(PedersenCommitmentFactory::new(g, identity).is_err());
+        for (gen_g, gen_h) in [
+            (g, g),
+            (g, -g),
+            (-g, g),
+            (h, -h),
+            (-h, h),
+            (identity, h),
+            (g, identity),
+            (identity, identity),
+        ] {
+            assert!(matches!(
+                PedersenCommitmentFactory::new(gen_g, gen_h),
+                Err(CommitmentError::InvalidGenerators { .. })
+            ));
+        }
         assert!(PedersenCommitmentFactory::new(h, g).is_ok());
+        assert!(PedersenCommitmentFactory::new(-g, h).is_ok());
     }
 
     #[test]
