@@ -23,7 +23,7 @@ use log::*;
 
 use crate::{
     alloc::string::ToString,
-    commitment::{ExtensionDegree as CommitmentExtensionDegree, HomomorphicCommitment},
+    commitment::{ExtensionDegree as CommitmentExtensionDegree, HomomorphicCommitment, HomomorphicCommitmentFactory},
     errors::RangeProofError,
     extended_range_proof,
     extended_range_proof::{
@@ -37,7 +37,7 @@ use crate::{
     ristretto::{
         RistrettoPublicKey,
         RistrettoSecretKey,
-        pedersen::extended_commitment_factory::ExtendedPedersenCommitmentFactory,
+        pedersen::{PedersenCommitment, extended_commitment_factory::ExtendedPedersenCommitmentFactory},
     },
 };
 
@@ -565,6 +565,36 @@ impl ExtendedRangeProofService for BulletproofsPlusService {
     }
 }
 
+/// Returns the upper-bound commitment `C_upper = (2^64 - 1)·H - C`, which opens to `u64::MAX - v` with every mask
+/// negated (see [`upper_bound_witness`]).
+///
+/// A range proof only attests to `v` in `[M; M + 2^64 - 1]` for a minimum value promise `M`. To also enforce
+/// `v <= u64::MAX`, aggregate `C_upper` with **no** minimum value promise alongside the original statement (promise
+/// `M`) in a 64-bit service; the proof then attests to `M <= v <= u64::MAX`.
+pub fn upper_bound_commitment(
+    factory: &ExtendedPedersenCommitmentFactory,
+    commitment: &PedersenCommitment,
+) -> PedersenCommitment {
+    &factory.commit_value(&RistrettoSecretKey::default(), u64::MAX) - commitment
+}
+
+/// Returns the witness for [`upper_bound_commitment`]: value `u64::MAX - witness.value`, every mask component negated
+/// and a minimum value promise of `0`.
+///
+/// Aggregate it with **no** minimum value promise alongside the original witness (promise `M`) in a 64-bit service;
+/// the proof then attests to `M <= v <= u64::MAX`.
+pub fn upper_bound_witness(witness: &RistrettoExtendedWitness) -> RistrettoExtendedWitness {
+    // The cloned and negated secrets are `RistrettoSecretKey`s, which zeroize on drop
+    let secrets = witness.mask.secrets();
+    let negated = secrets.iter().map(|k| &RistrettoSecretKey::default() - k).collect();
+    let mask = RistrettoExtendedMask::assign(
+        CommitmentExtensionDegree::try_from_size(secrets.len()).expect("An existing mask has a valid extension degree"),
+        negated,
+    )
+    .expect("An existing mask has a valid extension degree");
+    RistrettoExtendedWitness::new(mask, u64::MAX - witness.value, 0)
+}
+
 #[cfg(test)]
 mod test {
     use std::{collections::HashMap, vec::Vec};
@@ -591,6 +621,8 @@ mod test {
                 RistrettoExtendedMask,
                 RistrettoExtendedWitness,
                 RistrettoStatement,
+                upper_bound_commitment,
+                upper_bound_witness,
             },
             pedersen::extended_commitment_factory::ExtendedPedersenCommitmentFactory,
         },
@@ -868,6 +900,89 @@ mod test {
                     .verify_batch(vec![&proof], vec![&aggregated_statement])
                     .is_ok()
             );
+        }
+    }
+
+    #[test]
+    fn test_upper_bound_commitment_opens_to_negated_witness() {
+        let mut rng = rand::rng();
+        for extension_degree in EXTENSION_DEGREE {
+            let factory = ExtendedPedersenCommitmentFactory::new_with_extension_degree(extension_degree).unwrap();
+            let value = rng.random::<u64>();
+            let secrets: Vec<_> = (0..extension_degree as usize)
+                .map(|_| RistrettoSecretKey(Scalar::random_not_zero(&mut rng)))
+                .collect();
+            let commitment = factory.commit_value_extended(&secrets, value).unwrap();
+            let witness = RistrettoExtendedWitness::new(
+                RistrettoExtendedMask::assign(extension_degree, secrets.clone()).unwrap(),
+                value,
+                value / 2,
+            );
+
+            let negated: Vec<_> = secrets.iter().map(|k| &RistrettoSecretKey::default() - k).collect();
+            let expected = factory.commit_value_extended(&negated, u64::MAX - value).unwrap();
+            assert_eq!(upper_bound_commitment(&factory, &commitment), expected);
+
+            let upper = upper_bound_witness(&witness);
+            assert_eq!(upper.value, u64::MAX - value);
+            assert_eq!(upper.minimum_value_promise, 0);
+            assert_eq!(upper.mask.secrets(), negated);
+        }
+    }
+
+    #[test]
+    fn test_upper_bound_aggregate_round_trip() {
+        let mut rng = rand::rng();
+        for extension_degree in [
+            CommitmentExtensionDegree::DefaultPedersen,
+            CommitmentExtensionDegree::AddFiveBasePoints,
+        ] {
+            let factory = ExtendedPedersenCommitmentFactory::new_with_extension_degree(extension_degree).unwrap();
+            let service = BulletproofsPlusService::init(64, 2, factory.clone()).unwrap();
+            let random_promise = rng.random::<u64>();
+            let random_value = rng.random_range(random_promise..=u64::MAX);
+            for (promise, value) in [
+                (1_000, 1_000),
+                (1_000, u64::MAX),
+                (u64::MAX, u64::MAX),
+                (random_promise, random_value),
+            ] {
+                let secrets: Vec<_> = (0..extension_degree as usize)
+                    .map(|_| RistrettoSecretKey(Scalar::random_not_zero(&mut rng)))
+                    .collect();
+                let commitment = factory.commit_value_extended(&secrets, value).unwrap();
+                let witness = RistrettoExtendedWitness::new(
+                    RistrettoExtendedMask::assign(extension_degree, secrets).unwrap(),
+                    value,
+                    promise,
+                );
+
+                // The original statement alone still verifies
+                let proof = service.construct_extended_proof(vec![witness.clone()], None).unwrap();
+                let statement = RistrettoAggregatedPublicStatement::init(vec![RistrettoStatement {
+                    commitment: commitment.clone(),
+                    minimum_value_promise: promise,
+                }])
+                .unwrap();
+                assert!(service.verify_batch(vec![&proof], vec![&statement]).is_ok());
+
+                let upper_witness = upper_bound_witness(&witness);
+                let proof = service
+                    .construct_extended_proof(vec![witness, upper_witness], None)
+                    .unwrap();
+                let statement = RistrettoAggregatedPublicStatement::init(vec![
+                    RistrettoStatement {
+                        commitment: commitment.clone(),
+                        minimum_value_promise: promise,
+                    },
+                    RistrettoStatement {
+                        commitment: upper_bound_commitment(&factory, &commitment),
+                        minimum_value_promise: 0,
+                    },
+                ])
+                .unwrap();
+                assert!(service.verify_batch(vec![&proof], vec![&statement]).is_ok());
+            }
         }
     }
 

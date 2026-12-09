@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.25.0](https://github.com/tari-project/tari-crypto/compare/v0.24.1...v0.25.0) (2026-12-09)
+
+### Features
+
+* add `upper_bound_commitment` / `upper_bound_witness` helpers to prove `v <= u64::MAX` alongside a non-zero minimum value promise ([GHSA-ff77-75hv-4fq9](https://github.com/tari-project/tari-crypto/security/advisories/GHSA-ff77-75hv-4fq9))
+
+### Bug Fixes
+
+* correct range-proof docs: a proof with minimum value promise `M` attests to `[M; M + 2^64 - 1]`, not `[M; 2^64 - 1]` ([GHSA-ff77-75hv-4fq9](https://github.com/tari-project/tari-crypto/security/advisories/GHSA-ff77-75hv-4fq9))
+* bump `tari_bulletproofs_plus` to 0.5.4
+
 ### [0.24.1](https://github.com/tari-project/tari-crypto/compare/v0.24.0...v0.24.1) (2026-10-21)
 
 ### Features
