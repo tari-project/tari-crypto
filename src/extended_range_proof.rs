@@ -53,8 +53,8 @@ pub trait ExtendedRangeProofService {
     /// and recovery. If no mask(s) are provided together with the seed nonce(s), the secret key(s), will be embedded.
     /// The resulting (aggregated) extended proof will be sufficient evidence that the prover knows the set(s) of
     /// secret key(s) and value(s), and that each value lies in `[min_val_promise; min_val_promise + 2^n - 1]`, where
-    /// `n` is the bit length of the service and `min_val_promise` defaults to zero. Callers that require
-    /// `v <= 2^64 - 1` with a non-zero promise must also prove an upper-bound statement; see
+    /// `n` is the bit length of the service. Callers that require `v <= 2^64 - 1` with a non-zero promise must also
+    /// prove an upper-bound statement; see
     /// `ristretto::bulletproofs_plus::upper_bound_commitment` / `upper_bound_witness` (`bulletproofs_plus` feature).
     fn construct_extended_proof(
         &self,

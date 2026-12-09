@@ -567,6 +567,7 @@ impl ExtendedRangeProofService for BulletproofsPlusService {
 
 /// Returns the upper-bound commitment `C_upper = (2^64 - 1)·H - C`, which opens to `u64::MAX - v` with every mask
 /// negated (see [`upper_bound_witness`]).
+/// Verifiers must derive `C_upper` from `C` with this function, never accept one supplied by the prover.
 ///
 /// A range proof only attests to `v` in `[M; M + 2^64 - 1]` for a minimum value promise `M`. To also enforce
 /// `v <= u64::MAX`, aggregate `C_upper` with **no** minimum value promise alongside the original statement (promise
