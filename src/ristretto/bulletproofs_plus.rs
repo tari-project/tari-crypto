@@ -583,7 +583,13 @@ pub fn upper_bound_commitment(
 /// and a minimum value promise of `0`.
 ///
 /// Aggregate it with **no** minimum value promise alongside the original witness (promise `M`) in a 64-bit service
-/// with an aggregation factor of at least 2; the proof then attests to `M <= v <= u64::MAX`.
+/// with an aggregation factor of at least 2; the proof then attests to `M <= v <= u64::MAX`. A separate,
+/// non-aggregated proof of `C_upper` (no promise) verified alongside the proof for `C` is equally sound, e.g. when
+/// seed-nonce mask recovery is needed, which aggregated statements do not support.
+///
+/// # Panics
+///
+/// Panics if `witness.mask` was zeroized beforehand, as zeroizing empties it.
 pub fn upper_bound_witness(witness: &RistrettoExtendedWitness) -> RistrettoExtendedWitness {
     // The cloned and negated secrets are `RistrettoSecretKey`s, which zeroize on drop
     let secrets = witness.mask.secrets();
